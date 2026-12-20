@@ -160,7 +160,7 @@ const versionInfo = computed(() => {
 
 // Update available (for aircraft and plugins)
 const updateAvailable = computed(() => {
-  if (isAircraft(props.entry) || isPlugin(props.entry)) {
+  if (isPlugin(props.entry)) {
     return props.entry.hasUpdate
   }
   return false
@@ -174,7 +174,7 @@ const latestVersion = computed(() => {
 })
 
 const canOpenUpdater = computed(() => {
-  if (!(isAircraft(props.entry) || isPlugin(props.entry))) return false
+  if (!isPlugin(props.entry)) return false
   if (props.entry.updateProvider === 'x-updater') return false
   if (props.entry.updateProvider === 'zibo') return true
   const updateUrl = (props.entry.updateUrl || '').toLowerCase()

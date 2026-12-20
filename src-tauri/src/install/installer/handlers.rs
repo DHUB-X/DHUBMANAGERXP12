@@ -2552,10 +2552,19 @@ fn validate_scenery_option_root(
         crate::package_artifacts::normalize_safe_relative_path(&file.source)
             .context("Invalid scenery option source")?;
         crate::package_artifacts::normalize_safe_relative_path(&file.destination)
-            .filter(|path| path.starts_with("Earth nav data") && path.components().count() > 1)
+            .filter(|path| is_earth_nav_data_destination(path))
             .context("Invalid scenery option destination")?;
     }
     Ok(())
+}
+
+fn is_earth_nav_data_destination(path: &Path) -> bool {
+    let mut components = path.components();
+    matches!(
+        components.next(),
+        Some(std::path::Component::Normal(first))
+            if first.to_string_lossy().eq_ignore_ascii_case("Earth nav data")
+    ) && components.next().is_some()
 }
 
 fn apply_scenery_option(
@@ -2572,7 +2581,7 @@ fn apply_scenery_option(
             let source = normalize_safe_relative_path(&entry.source)
                 .with_context(|| format!("Invalid scenery option source: {}", entry.source))?;
             let destination = normalize_safe_relative_path(&entry.destination)
-                .filter(|file| file.starts_with("Earth nav data") && file.components().count() > 1)
+                .filter(|file| is_earth_nav_data_destination(file))
                 .with_context(|| {
                     format!("Invalid scenery option destination: {}", entry.destination)
                 })?;

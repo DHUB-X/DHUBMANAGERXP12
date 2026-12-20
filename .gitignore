@@ -17,6 +17,7 @@ lerna-debug.log*
 target*/
 src-tauri/target/
 src-tauri/target-check/
+build-output/
 **/*.rs.bk
 
 # Environment files

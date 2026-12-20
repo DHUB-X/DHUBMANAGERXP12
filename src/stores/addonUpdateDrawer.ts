@@ -12,6 +12,7 @@ export const useAddonUpdateDrawerStore = defineStore('addonUpdateDrawer', () => 
   const activeTaskKey = ref('')
 
   function openTasks(newTasks: AddonUpdateDrawerTask[], focusKey?: string) {
+    newTasks = newTasks.filter((task) => task.itemType !== 'aircraft')
     if (!newTasks.length) {
       return
     }

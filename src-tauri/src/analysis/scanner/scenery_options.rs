@@ -102,6 +102,27 @@ fn path_component_name(path: &Path, name: &str) -> bool {
         .is_some_and(|value| value.eq_ignore_ascii_case(name))
 }
 
+fn is_earth_nav_data_relative(path: &Path) -> bool {
+    let mut components = path.components();
+    matches!(
+        components.next(),
+        Some(std::path::Component::Normal(first))
+            if first.to_string_lossy().eq_ignore_ascii_case("Earth nav data")
+    ) && components.next().is_some()
+}
+
+fn is_under_earth_nav_data(dir: &Path, root: &Path) -> bool {
+    dir.strip_prefix(root)
+        .ok()
+        .and_then(|rel| rel.components().next())
+        .is_some_and(|first| match first {
+            std::path::Component::Normal(name) => {
+                name.to_string_lossy().eq_ignore_ascii_case("Earth nav data")
+            }
+            _ => false,
+        })
+}
+
 fn is_nav_file(path: &Path) -> bool {
     path_component_name(path, "apt.dat")
         || path
@@ -235,7 +256,7 @@ impl PackageLayout {
             .filter(|dir| {
                 !detected_roots
                     .iter()
-                    .any(|root| dir.starts_with(root.join("Earth nav data")))
+                    .any(|root| is_under_earth_nav_data(dir, root))
             })
             .cloned()
             .collect()
@@ -293,7 +314,7 @@ fn build_bases(roots: &[Option<PathBuf>], layout: &PackageLayout) -> Vec<BasePro
             let Ok(relative) = file.strip_prefix(root) else {
                 continue;
             };
-            if relative.starts_with("Earth nav data") && relative.components().count() > 1 {
+            if is_earth_nav_data_relative(relative) {
                 nav_files.insert(relative.to_path_buf());
             } else if !is_documentation(relative) {
                 has_assets = true;
@@ -341,14 +362,13 @@ fn option_contents(candidate: &Path, layout: &PackageLayout) -> Option<OptionCon
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("dsf"));
 
-        let destination =
-            if relative.starts_with("Earth nav data") && relative.components().count() > 1 {
-                Some(relative.to_path_buf())
-            } else if is_nav_file(relative) {
-                Some(Path::new("Earth nav data").join(relative))
-            } else {
-                None
-            };
+        let destination = if is_earth_nav_data_relative(relative) {
+            Some(relative.to_path_buf())
+        } else if is_nav_file(relative) {
+            Some(Path::new("Earth nav data").join(relative))
+        } else {
+            None
+        };
 
         match destination {
             Some(destination) => {

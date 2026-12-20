@@ -440,6 +440,31 @@ impl Scanner {
         }
     }
 
+    /// Check whether a directory directly contains an "Earth nav data" folder (case-insensitive)
+    pub(super) fn has_earth_nav_data_dir(dir: &Path) -> bool {
+        if dir.join("Earth nav data").is_dir() {
+            return true;
+        }
+        fs::read_dir(dir)
+            .ok()
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|entry| {
+                entry.file_name().to_string_lossy().eq_ignore_ascii_case("Earth nav data")
+                    && entry.path().is_dir()
+            })
+    }
+
+    /// Check whether an archive member path is a scenery navigation file (.dsf or Earth nav data/apt.dat),
+    /// matching folder and file names case-insensitively (e.g. "Earth Nav Data", "earth nav data", ".DSF").
+    pub(super) fn is_scenery_nav_archive_path(file_path: &str) -> bool {
+        let lower = file_path.replace('\\', "/").to_ascii_lowercase();
+        lower.ends_with(".dsf")
+            || lower == "earth nav data/apt.dat"
+            || lower.ends_with("/earth nav data/apt.dat")
+    }
+
     /// Check if a directory contains child scenery packs in any of its subdirectories
     /// (e.g. subdirectories containing "Earth nav data" or another "library.txt")
     fn has_child_scenery_packs(dir: &Path) -> bool {
@@ -452,7 +477,7 @@ impl Scanner {
             let path = entry.path();
             if path.is_dir() {
                 // If this subdirectory directly contains "Earth nav data" or its own "library.txt"
-                if path.join("Earth nav data").is_dir() || path.join("library.txt").is_file() {
+                if Self::has_earth_nav_data_dir(&path) || path.join("library.txt").is_file() {
                     return true;
                 }
                 // Check 1 level further down (for nested container structures)
@@ -460,7 +485,7 @@ impl Scanner {
                     for sub_entry in sub_entries.flatten() {
                         let sub_path = sub_entry.path();
                         if sub_path.is_dir()
-                            && (sub_path.join("Earth nav data").is_dir()
+                            && (Self::has_earth_nav_data_dir(&sub_path)
                                 || sub_path.join("library.txt").is_file())
                         {
                             return true;
@@ -951,18 +976,21 @@ impl Scanner {
         let file_name = file_path.file_name().and_then(|s| s.to_str()).unwrap_or("");
 
         // Check for DSF or Earth nav data/apt.dat first (actual scenery pack takes precedence over library)
-        if file_path.extension().and_then(|s| s.to_str()) == Some("dsf")
-            || (file_name == "apt.dat"
+        if file_path
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("dsf"))
+            || (file_name.eq_ignore_ascii_case("apt.dat")
                 && file_path
                     .parent()
                     .and_then(|p| p.file_name())
                     .and_then(|s| s.to_str())
-                    == Some("Earth nav data"))
+                    .is_some_and(|name| name.eq_ignore_ascii_case("Earth nav data")))
         {
             return self.detect_scenery_by_dsf(file_path);
         }
 
-        if file_name == "library.txt" {
+        if file_name.eq_ignore_ascii_case("library.txt") {
             return self.detect_scenery_by_library(file_path);
         }
 
@@ -1047,7 +1075,7 @@ impl Scanner {
         // Search upward for "Earth nav data" folder (max 20 levels for deeply nested structures)
         for level in 0..20 {
             if let Some(name) = current.file_name().and_then(|s| s.to_str()) {
-                if name == "Earth nav data" {
+                if name.eq_ignore_ascii_case("Earth nav data") {
                     // Found it! Go one level up to get scenery root
                     return current.parent().map(|p| p.to_path_buf());
                 }
@@ -1183,7 +1211,7 @@ impl Scanner {
         // Search upward for "Earth nav data" folder (max 20 levels for deeply nested structures)
         for level in 0..20 {
             if let Some(name) = current.file_name().and_then(|s| s.to_str()) {
-                if name == "Earth nav data" {
+                if name.eq_ignore_ascii_case("Earth nav data") {
                     // Found it! Go one level up to get scenery root
                     return current.parent().map(|p| p.to_path_buf());
                 }

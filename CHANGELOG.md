@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.4] - 2026-12-20
+
+### Fixed
+- Fixed airport scenery packages being skipped during multi-folder installs when their navigation folder uses non-standard casing (e.g., `Earth Nav Data` or `earth nav data`) across directory, ZIP, 7z, and RAR scanners and installation verification
+
+### Changed
+- Removed the Aircraft update feature (auto-check, Check Updates, Update All, batch update, and updater drawer) while keeping Plugin updates available
+
 ## [1.2.3] - 2026-11-20
 
 ### Fixed

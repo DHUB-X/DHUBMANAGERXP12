@@ -116,7 +116,7 @@ watch(activeTab, async (newTab, oldTab) => {
 
 // Auto-reset filter when no updates available
 watch(
-  () => managementStore.aircraftUpdateCount + managementStore.pluginsUpdateCount,
+  () => managementStore.pluginsUpdateCount,
   (newCount) => {
     if (newCount === 0 && showOnlyUpdates.value) {
       showOnlyUpdates.value = false
@@ -168,10 +168,7 @@ async function loadTabData(tab: ManagementTab) {
 
 // Filtered entries for non-scenery tabs
 const filteredAircraft = computed(() => {
-  let items = managementStore.sortedAircraft
-  if (showOnlyUpdates.value) {
-    items = items.filter((a) => a.hasUpdate)
-  }
+  const items = managementStore.sortedAircraft
   if (!searchQuery.value.trim()) return items
   const query = searchQuery.value.toLowerCase()
   return items.filter(
@@ -288,33 +285,16 @@ function toggleSelect(folderName: string) {
 
 const isBatchProcessing = ref(false)
 
-const skunkUpdatableAircraftCount = computed(() => {
-  return managementStore.sortedAircraft.filter((item) => isDrawerUpdatable(item)).length
-})
-
 const skunkUpdatablePluginCount = computed(() => {
   return managementStore.sortedPlugins.filter((item) => isDrawerUpdatable(item)).length
 })
 
 const currentSkunkUpdatableCount = computed(() => {
-  if (activeTab.value === 'aircraft') return skunkUpdatableAircraftCount.value
   if (activeTab.value === 'plugin') return skunkUpdatablePluginCount.value
   return 0
 })
 
 const selectedSkunkUpdateTasks = computed<AddonUpdateDrawerTask[]>(() => {
-  if (activeTab.value === 'aircraft') {
-    return managementStore.sortedAircraft
-      .filter((item) => selectedAircraft.value.has(item.folderName) && isDrawerUpdatable(item))
-      .map((item) => ({
-        itemType: 'aircraft' as const,
-        folderName: item.folderName,
-        displayName: item.displayName,
-        initialLocalVersion: item.version || '',
-        initialTargetVersion: item.latestVersion || '',
-      }))
-  }
-
   if (activeTab.value === 'plugin') {
     return managementStore.sortedPlugins
       .filter((item) => selectedPlugins.value.has(item.folderName) && isDrawerUpdatable(item))
@@ -429,19 +409,7 @@ async function batchSetEnabled(enabled: boolean) {
   }
 }
 
-function buildUpdateAllTargets(tab: 'aircraft' | 'plugin'): AddonUpdateDrawerTask[] {
-  if (tab === 'aircraft') {
-    return managementStore.sortedAircraft
-      .filter((item) => isDrawerUpdatable(item))
-      .map((item) => ({
-        itemType: 'aircraft' as const,
-        folderName: item.folderName,
-        displayName: item.displayName,
-        initialLocalVersion: item.version || '',
-        initialTargetVersion: item.latestVersion || '',
-      }))
-  }
-
+function buildUpdateAllTargets(): AddonUpdateDrawerTask[] {
   return managementStore.sortedPlugins
     .filter((item) => isDrawerUpdatable(item))
     .map((item) => ({
@@ -453,8 +421,8 @@ function buildUpdateAllTargets(tab: 'aircraft' | 'plugin'): AddonUpdateDrawerTas
     }))
 }
 
-function runUpdateAll(tab: 'aircraft' | 'plugin') {
-  const targets = buildUpdateAllTargets(tab)
+function runUpdateAll() {
+  const targets = buildUpdateAllTargets()
 
   if (targets.length === 0) {
     toastStore.info(t('management.allUpToDate'))
@@ -465,7 +433,7 @@ function runUpdateAll(tab: 'aircraft' | 'plugin') {
 }
 
 function handleUpdateAll() {
-  if (activeTab.value !== 'aircraft' && activeTab.value !== 'plugin') return
+  if (activeTab.value !== 'plugin') return
   if (currentSkunkUpdatableCount.value === 0) return
 
   modalStore.showConfirm({
@@ -475,8 +443,7 @@ function handleUpdateAll() {
     cancelText: t('common.cancel'),
     type: 'warning',
     onConfirm: () => {
-      const tab = activeTab.value as 'aircraft' | 'plugin'
-      runUpdateAll(tab)
+      runUpdateAll()
     },
     onCancel: () => {},
   })
@@ -632,9 +599,7 @@ function handleViewScripts(_folderName: string) {
 async function handleCheckUpdates() {
   if (managementStore.isCheckingUpdates) return
 
-  if (activeTab.value === 'aircraft') {
-    await managementStore.checkAircraftUpdates(true, true)
-  } else if (activeTab.value === 'plugin') {
+  if (activeTab.value === 'plugin') {
     await managementStore.checkPluginsUpdates(true, true)
   }
 }
@@ -783,7 +748,7 @@ const isLoading = computed(() => {
 
         <!-- Check updates button for aircraft/plugin tabs -->
         <button
-          v-if="activeTab === 'aircraft' || activeTab === 'plugin'"
+          v-if="activeTab === 'plugin'"
           :disabled="managementStore.isCheckingUpdates"
           class="px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-semibold shadow-xs shadow-sky-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-1.5 text-xs sm:text-sm"
           @click="handleCheckUpdates"
@@ -904,6 +869,7 @@ const isLoading = computed(() => {
           <!-- Batch buttons (only when items selected) -->
           <template v-if="selectedCount > 0">
             <button
+              v-if="activeTab === 'plugin'"
               :disabled="!canBatchUpdateSelected || managementStore.isCheckingUpdates"
               class="px-2.5 py-1 rounded text-xs font-medium transition-colors bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-50"
               @click.stop="handleBatchUpdateSelected"
@@ -978,40 +944,8 @@ const isLoading = computed(() => {
               }}
             </span>
           </div>
-          <!-- Update available count for aircraft -->
           <div
-            v-if="activeTab === 'aircraft' && managementStore.aircraftUpdateCount > 0"
-            class="flex items-center gap-2"
-          >
-            <Transition name="text-fade" mode="out-in">
-              <span :key="locale" class="text-xs text-gray-600 dark:text-gray-400"
-                >{{ t('management.hasUpdate') }}:</span
-              >
-            </Transition>
-            <span class="font-semibold text-emerald-600 dark:text-emerald-400">
-              {{ managementStore.aircraftUpdateCount }}
-            </span>
-            <button
-              class="ml-1 px-2 py-0.5 rounded text-xs transition-colors"
-              :class="
-                showOnlyUpdates
-                  ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                  : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 dark:hover:bg-emerald-900/50'
-              "
-              :title="t('management.filterUpdatesOnly')"
-              @click="showOnlyUpdates = !showOnlyUpdates"
-            >
-              <Transition name="text-fade" mode="out-in">
-                <span :key="locale">{{
-                  showOnlyUpdates ? t('management.showAll') : t('management.filterUpdatesOnly')
-                }}</span>
-              </Transition>
-            </button>
-          </div>
-          <div
-            v-if="
-              (activeTab === 'aircraft' || activeTab === 'plugin') && currentSkunkUpdatableCount > 0
-            "
+            v-if="activeTab === 'plugin' && currentSkunkUpdatableCount > 0"
             class="flex items-center gap-2"
           >
             <button
@@ -1193,16 +1127,6 @@ const isLoading = computed(() => {
                   @manage-acf-files="handleManageAcfFiles"
                   @view-liveries="handleViewLiveries"
                   @toggle-select="toggleSelect"
-                  @update="
-                    (fn) =>
-                      handleOpenUpdate(
-                        'aircraft',
-                        fn,
-                        item.displayName,
-                        item.version,
-                        item.latestVersion,
-                      )
-                  "
                 />
               </div>
             </template>

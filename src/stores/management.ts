@@ -745,7 +745,6 @@ export const useManagementStore = defineStore('management', () => {
       cacheItemType: 'aircraft',
       afterLoad: () => {
         syncCfgDisabledToLockStore('aircraft', aircraft.value)
-        checkAircraftUpdates()
       },
       logName: 'aircraft',
     })

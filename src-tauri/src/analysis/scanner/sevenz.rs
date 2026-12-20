@@ -104,7 +104,7 @@ impl Scanner {
                 marker_files.push((normalized, "acf"));
             } else if normalized.ends_with("library.txt") {
                 marker_files.push((normalized, "library"));
-            } else if normalized.ends_with(".dsf") || normalized.ends_with("Earth nav data/apt.dat") || normalized.ends_with("Earth nav data\\apt.dat") {
+            } else if Self::is_scenery_nav_archive_path(&normalized) {
                 marker_files.push((normalized, "dsf"));
             } else if normalized.ends_with("cycle.json") {
                 marker_files.push((normalized, "navdata"));
@@ -779,7 +779,7 @@ impl Scanner {
                 marker_files.push((normalized, "acf"));
             } else if normalized.ends_with("library.txt") {
                 marker_files.push((normalized, "library"));
-            } else if normalized.ends_with(".dsf") || normalized.ends_with("Earth nav data/apt.dat") || normalized.ends_with("Earth nav data\\apt.dat") {
+            } else if Self::is_scenery_nav_archive_path(&normalized) {
                 marker_files.push((normalized, "dsf"));
             } else if normalized.ends_with("cycle.json") {
                 marker_files.push((normalized, "navdata"));

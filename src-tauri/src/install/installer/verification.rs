@@ -241,34 +241,60 @@ impl Installer {
                 }
             }
             crate::models::AddonType::Scenery => {
-                // Check for Earth nav data folder and .dsf files
-                let earth_nav_data = target.join("Earth nav data");
-                if !earth_nav_data.exists() {
+                // Check for Earth nav data folder (case-insensitive for e.g. "Earth Nav Data" / "earth nav data")
+                let earth_nav_data = {
+                    let exact = target.join("Earth nav data");
+                    if exact.is_dir() {
+                        Some(exact)
+                    } else {
+                        fs::read_dir(target)
+                            .ok()
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                            .map(|entry| entry.path())
+                            .find(|path| {
+                                path.is_dir()
+                                    && path
+                                        .file_name()
+                                        .and_then(|name| name.to_str())
+                                        .is_some_and(|name| name.eq_ignore_ascii_case("Earth nav data"))
+                            })
+                    }
+                };
+                let Some(earth_nav_data) = earth_nav_data else {
                     return Err(anyhow::anyhow!(
                         "Installation verification failed: No 'Earth nav data' folder found in scenery directory: {:?}",
                         target
                     ));
-                }
+                };
 
-                // Check for at least one .dsf file
-                let mut found_dsf = false;
+                // Check for at least one .dsf file or apt.dat (case-insensitive)
+                let mut found_nav_file = false;
                 for entry in WalkDir::new(&earth_nav_data)
                     .max_depth(5)
                     .into_iter()
                     .filter_map(|e| e.ok())
                 {
                     if entry.file_type().is_file() {
-                        if let Some(ext) = entry.path().extension() {
-                            if ext == "dsf" {
-                                found_dsf = true;
-                                break;
-                            }
+                        let is_dsf = entry
+                            .path()
+                            .extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("dsf"));
+                        let is_apt_dat = entry
+                            .file_name()
+                            .to_str()
+                            .is_some_and(|name| name.eq_ignore_ascii_case("apt.dat"));
+                        if is_dsf || is_apt_dat {
+                            found_nav_file = true;
+                            break;
                         }
                     }
                 }
-                if !found_dsf {
+                if !found_nav_file {
                     return Err(anyhow::anyhow!(
-                        "Installation verification failed: No .dsf file found in scenery directory: {:?}",
+                        "Installation verification failed: No .dsf or apt.dat file found in scenery directory: {:?}",
                         target
                     ));
                 }

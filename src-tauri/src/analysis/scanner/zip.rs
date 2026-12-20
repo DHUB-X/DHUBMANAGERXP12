@@ -248,7 +248,7 @@ impl Scanner {
                 marker_files.push((i, file_path, is_encrypted, "acf"));
             } else if file_path.ends_with("library.txt") {
                 marker_files.push((i, file_path, is_encrypted, "library"));
-            } else if file_path.ends_with(".dsf") || file_path.ends_with("Earth nav data/apt.dat") || file_path.ends_with("Earth nav data\\apt.dat") {
+            } else if Self::is_scenery_nav_archive_path(&file_path) {
                 marker_files.push((i, file_path, is_encrypted, "dsf"));
             } else if file_path.ends_with("cycle.json") {
                 marker_files.push((i, file_path, is_encrypted, "navdata"));
@@ -865,7 +865,7 @@ impl Scanner {
                 marker_files.push((i, file_path, "acf"));
             } else if file_path.ends_with("library.txt") {
                 marker_files.push((i, file_path, "library"));
-            } else if file_path.ends_with(".dsf") || file_path.ends_with("Earth nav data/apt.dat") || file_path.ends_with("Earth nav data\\apt.dat") {
+            } else if Self::is_scenery_nav_archive_path(&file_path) {
                 marker_files.push((i, file_path, "dsf"));
             } else if file_path.ends_with("cycle.json") {
                 marker_files.push((i, file_path, "navdata"));
@@ -1155,7 +1155,7 @@ impl Scanner {
                 marker_files.push((i, file_path, is_encrypted, "acf"));
             } else if file_path.ends_with("library.txt") {
                 marker_files.push((i, file_path, is_encrypted, "library"));
-            } else if file_path.ends_with(".dsf") || file_path.ends_with("Earth nav data/apt.dat") || file_path.ends_with("Earth nav data\\apt.dat") {
+            } else if Self::is_scenery_nav_archive_path(&file_path) {
                 marker_files.push((i, file_path, is_encrypted, "dsf"));
             } else if file_path.ends_with("cycle.json") {
                 marker_files.push((i, file_path, is_encrypted, "navdata"));

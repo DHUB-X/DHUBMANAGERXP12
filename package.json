@@ -1,6 +1,6 @@
 {
   "name": "dhub-manager-xp12",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "DHUB Manager XP12 - X-Plane 12 Addon Auto Manager",
   "type": "module",
   "scripts": {
@@ -16,7 +16,10 @@
     "format:check": "prettier --check src/",
     "tauri": "tauri",
     "tauri:dev": "tauri dev -- -- --xcsldev",
+    "tauri:dev:clean": "node scripts/build-and-clean.mjs dev",
     "tauri:build": "tauri build",
+    "tauri:build:clean": "node scripts/build-and-clean.mjs build",
+    "clean:target": "node scripts/build-and-clean.mjs clean",
     "generate:icon": "png-to-ico src-tauri/icons/icon.png > src-tauri/icons/icon.ico"
   },
   "keywords": [
